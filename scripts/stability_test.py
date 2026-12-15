@@ -96,6 +96,31 @@ def main():
     build_pptx.build_pptx(plan2, d5)
     checks.append(("pptx.data_change_reflected", slide_parts(d1) != slide_parts(d5)))
 
+    # 6. edit-path determinism + sensitivity（编辑线稳定性）
+    try:
+        from pptx import Presentation
+        import edit_deck
+        start = os.path.join(tmp, "start.pptx")
+        prs = Presentation()
+        for i in range(2):
+            s = prs.slides.add_slide(prs.slide_layouts[1])
+            s.shapes.title.text = "T%d" % (i + 1)
+            s.placeholders[1].text = "B%d" % (i + 1)
+        prs.save(start)
+
+        def _edit(out, title):
+            edit_deck.apply_edits(start, {"edits": [
+                {"action": "retitle_slide", "slide": 1, "field": "title", "new_text": title}]},
+                out, os.path.join(tmp, "ver1"), "", None)
+        e1, e2 = os.path.join(tmp, "e1.pptx"), os.path.join(tmp, "e2.pptx")
+        _edit(e1, "T1 REV"); _edit(e2, "T1 REV")
+        checks.append(("edit_deck.deterministic", deck_text(e1) == deck_text(e2)))
+        e3 = os.path.join(tmp, "e3.pptx")
+        _edit(e3, "T1 DIFFERENT")
+        checks.append(("edit_deck.change_reflected", deck_text(e1) != deck_text(e3)))
+    except ImportError:
+        pass  # python-pptx unavailable in test env — skip
+
     passed = sum(1 for _, ok in checks if ok)
     print(json.dumps({"name": "stability_test", "checks": len(checks),
                       "passed": passed, "failed": len(checks) - passed,
