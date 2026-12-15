@@ -184,19 +184,30 @@ def _run_edit(case_path, work_dir, output_dir, probe, result):
         probe["starting_deck"], edit_sheet, edited_deck, versions_dir,
         source_text=source_text, version_log_path=vlog)
 
-    # 5. 渲染预览（导出校验）
+    # 5. 渲染预览 + 导出校验（页数 + 每页标题存在 + 字体）
     render = render_preview.render(edited_deck, os.path.join(output_dir, "preview"))
     if render["status"] != "ok":
         result["limits"].append(render.get("message", "render issue"))
+    export_ok = False
+    if render.get("pdf"):
+        _run("verify_export.py",
+             ["--pdf", render["pdf"], "--titles", os.path.join(work_dir, "deck_structure.json"),
+              "--out", os.path.join(output_dir, "export_report.json")])
+        exp = common.load_json(os.path.join(output_dir, "export_report.json")) or {}
+        export_ok = exp.get("status") in ("ok", "partial")
+        if exp.get("status") == "fail":
+            result["limits"].append("verify_export: %s" % "; ".join(exp.get("problems", [])[:3]))
+    else:
+        result["limits"].append("verify_export skipped: no PDF to verify")
 
     # 6. 写 result.json
     # status：有应用即算完成；禁改事实的拒绝是白名单正确行为，透明记录、不降级为 partial；
     # 渲染失败才降 partial（无可复核预览）。
-    result["status"] = "success" if (edit_report.get("applied") and render["status"] == "ok") \
+    result["status"] = "success" if (edit_report.get("applied") and render["status"] == "ok" and export_ok) \
         else ("partial" if edit_report.get("applied") else "failed")
-    result["summary"] = ("edited %d slides; applied=%d rejected=%d; render=%s"
+    result["summary"] = ("edited %d slides; applied=%d rejected=%d; render=%s export=%s"
                          % (len(structure.get("slides", [])), len(edit_report.get("applied", [])),
-                            len(edit_report.get("rejected", [])), render["status"]))
+                            len(edit_report.get("rejected", [])), render["status"], export_ok))
     result["deliverables"] = {"edited_deck": "deck_edited.pptx",
                               "edit_report": "edit_report.json",
                               "version_log": "version_log.json",
@@ -316,20 +327,33 @@ def run(case_path, work_dir, output_dir):
     if render["status"] != "ok":
         result["limits"].append(render.get("message", "render issue"))
 
+    # export verification: page count + per-page title/claim presence + fonts
+    export_ok = False
+    if render.get("pdf"):
+        _run("verify_export.py",
+             ["--pdf", render["pdf"], "--plan", plan_path,
+              "--out", os.path.join(output_dir, "export_report.json")])
+        exp = common.load_json(os.path.join(output_dir, "export_report.json")) or {}
+        export_ok = exp.get("status") in ("ok", "partial")
+        if exp.get("status") == "fail":
+            result["limits"].append("verify_export: %s" % "; ".join(exp.get("problems", [])[:3]))
+    else:
+        result["limits"].append("verify_export skipped: no PDF to verify")
+
     # result skeleton (make_result)
     rcode, _o, _e = _run("make_result.py",
                          ["--plan", plan_path, "--case", case_path,
                           "--out", os.path.join(output_dir, "result.json")])
     final = common.load_json(os.path.join(output_dir, "result.json")) or result
-    if plan_ok and deck_ok and verify_ok and render["status"] == "ok":
+    if plan_ok and deck_ok and verify_ok and render["status"] == "ok" and export_ok:
         final["status"] = "success"
     elif plan_ok and deck_ok:
         final["status"] = "partial"
     else:
         final["status"] = "partial"
-    final["summary"] = ("%d slides; plan_validate=%s deck=%s verify=%s render=%s"
+    final["summary"] = ("%d slides; plan_validate=%s deck=%s verify=%s render=%s export=%s"
                         % (len(plan.get("slides") or []), plan_ok, deck_ok,
-                           verify_ok, render["status"]))
+                           verify_ok, render["status"], export_ok))
     final["uncertainty"] = (final.get("uncertainty") or []) + result["uncertainty"]
     final["limits"] = (final.get("limits") or []) + result["limits"]
     # Prefer the richer sources from make_result (plan.source_refs: paper+template);

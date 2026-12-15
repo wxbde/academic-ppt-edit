@@ -225,7 +225,35 @@ def main():
     except ImportError:
         pass  # python-pptx unavailable in test env — skip gracefully
 
-    total_checks = 2 + len(broken_variants()) + 1 + 2 + edit_checks
+    # 7. verify_export negative controls（导出页数对齐 + 每页标题存在）
+    export_checks = 0
+    try:
+        from fpdf import FPDF
+        import verify_export as _ve
+        pdf = os.path.join(tmp, "export.pdf")
+        fp = FPDF()
+        fp.add_page(); fp.set_font("Helvetica", size=14); fp.cell(text="Page one hello")
+        fp.add_page(); fp.set_font("Helvetica", size=14); fp.cell(text="Page two world")
+        fp.output(pdf)
+        # 2 页 PDF，预期 1 页 → page_count fail
+        r = _ve.verify(pdf, [{"index": 1, "title": "hello"}])
+        export_checks += 1
+        if not any(c["check"] == "page_count" and c["status"] == "fail" for c in r["checks"]):
+            failures.append("verify_export: page-count mismatch should fail")
+        # 2 页 PDF，第 2 页标题不在导出件 → text presence fail
+        r2 = _ve.verify(pdf, [{"index": 1, "title": "hello"}, {"index": 2, "title": "NOT_IN_PDF_XYZ"}])
+        export_checks += 1
+        if not any(c["check"] == "page_text_presence" and c["status"] == "fail" for c in r2["checks"]):
+            failures.append("verify_export: missing title should fail")
+        # 2 页 PDF，标题均在 → ok
+        r3 = _ve.verify(pdf, [{"index": 1, "title": "hello"}, {"index": 2, "title": "world"}])
+        export_checks += 1
+        if r3["status"] == "fail":
+            failures.append("verify_export: present titles should pass")
+    except ImportError:
+        pass  # fpdf unavailable in test env — skip gracefully
+
+    total_checks = 2 + len(broken_variants()) + 1 + 2 + edit_checks + export_checks
     print(json.dumps({
         "name": "negative_controls_test",
         "checks": total_checks,

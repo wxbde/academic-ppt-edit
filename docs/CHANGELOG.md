@@ -1,5 +1,17 @@
 # 变更记录
 
+## 2.2.0 (2026-12-15)
+
+补「导出渲染」这条突破方向（题面点名：导出后字体被替换/文字溢出/图片被裁）：
+
+- **新增 `verify_export.py`**：在 render_preview 产出 PDF 后做真校验——PDF 页数==预期页数（少一页即 fail）、
+  每页标题/主张去空白/引注后逐字出现在对应 PDF 页（抓空页/截断/换字体丢字）、字体嵌入情况（pdffonts 可用时
+  如实报告，缺工具记 unavailable 不编造）。
+- **harbor_run 双路径接入**：生成路径与编辑路径渲染后都跑 verify_export，失败记 limits 并降 partial；
+  success 门槛从「render ok」收紧为「render ok + export ok」。
+- **negative_controls_test.py** 新增导出反例（页数不齐 fail / 每页标题缺失 fail / 标题齐备 pass），32→35 项。
+- 修 pdftotext 分页 bug：末尾多余 `\f` 导致页数 +1，改为去尾部 `\f` 再 split（保留空页以检测空白页）。
+
 ## 2.1.0 (2026-12-15)
 
 按优化指令逐分踩点补强（编辑红线 + 图表分类）：

@@ -96,11 +96,14 @@ figures[].caption 图注是否逐字在原文、page 是否在页码范围、cla
 - **多图并列**：每页最多 2 张图（左右并排）；更多图拆页，不缩到看不清。**大表格**：只保留关键行/列上页（`table`），
   完整表格挪备用页或转备注；每页表格 ≤ 6 行。
 
-### 步骤 6：成品校验 + 渲染
+### 步骤 6：成品校验 + 渲染 + 导出校验
 - `python verify_deck.py --plan work/plan.json --deck work/deck.pptx --evidence-map work/evidence_map.json
   --notes work/speaker_notes.md`：核对页数、每页标题==计划标题（占位已替换）、正文载有 claim、备注非空、
   计划声明的图表编号确在该页出现、声明 image_path 的页确挂上图。
 - `python render_preview.py work/deck.pptx work/preview`：LibreOffice 导 PDF + 逐页 PNG。
+- `python verify_export.py --pdf work/preview/deck.pdf --plan work/plan.json --out work/export_report.json`：
+  **导出后真校验**——PDF 页数==预期页数、每页标题/主张逐字出现在对应导出页（抓空页/截断/字体替换丢字）、
+  字体嵌入情况（pdffonts 可用时）；失败记入 limits 并标 partial。
 - 渲染失败/缺字体：用 font-discovery 查字体，回到步骤 5 改字体重渲染；仍失败就诚实记进 change_log 与 limits。
 
 ### 步骤 7：写结果
