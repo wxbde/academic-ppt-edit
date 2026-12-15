@@ -286,6 +286,16 @@ def main():
                 cap = text_of(fig.get("caption"))
                 if source_canon and canonical(cap) and canonical(cap) not in source_canon:
                     ok = error(f"slide #{idx} ({title}) figure caption not found in source: {cap[:70]!r}")
+            # 图表 kind：reference=引用原图（须有 image_path）；redraw=从数据表重绘（须有 data/chart_spec）。
+            # 位图无数据不可取数时只能 reference，不能臆造数据画图。
+            if isinstance(fig, dict):
+                kind = text_of(fig.get("kind")) or "reference"
+                if kind not in ("reference", "redraw"):
+                    ok = error(f"slide #{idx} ({title}) figure kind invalid: {kind!r} (reference|redraw)")
+                elif kind == "redraw" and not (fig.get("data") or fig.get("chart_spec")):
+                    ok = error(f"slide #{idx} ({title}) redraw figure must carry data or chart_spec (bitmap without data must be reference)")
+                elif kind == "reference" and not text_of(fig.get("image_path")):
+                    warn(f"slide #{idx} ({title}) reference figure has no image_path; mount the original image or mark unextractable")
 
         # notes must not be a verbatim repeat of the on-slide text (page/speech separation).
         on_slide = " ".join([claim] + [text_of(p) for p in slide.get("points", []) if isinstance(p, str)])

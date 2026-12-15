@@ -89,6 +89,16 @@ def broken_variants():
     out.append(("empty_qa", lambda d: d.update({"qa_prep": []}), "qa_prep"))
     out.append(("too_many_slides", lambda d: d.update({"max_slides": 1}), "exceed max_slides"))
     out.append(("bad_claim_type", lambda d: d["slides"][0].update({"claim_type": "wrong"}), "claim_type invalid"))
+
+    def _redraw_no_data(d):
+        d["slides"][0]["figures"] = [{"id": "Fig. 1", "kind": "redraw", "caption": "fig caption"}]
+        return d
+    out.append(("redraw_without_data", _redraw_no_data, "redraw figure must carry data"))
+
+    def _bad_figure_kind(d):
+        d["slides"][0]["figures"] = [{"id": "Fig. 1", "kind": "badkind", "caption": "fig caption"}]
+        return d
+    out.append(("bad_figure_kind", _bad_figure_kind, "figure kind invalid"))
     return out
 
 
@@ -201,6 +211,17 @@ def main():
         edit_checks += 1
         if len(st_after["slides"]) != 2:
             failures.append("edit_deck: text edit should keep slide count")
+        # 只改目标页：改第 1 页后第 2 页内容必须原样（改 A 页不动 B 页）
+        edit_checks += 1
+        if st_after["slides"][1]["title"] != "Claim 2" or st_after["slides"][1]["body"] != "Body 2":
+            failures.append("edit_deck: editing slide 1 must not change slide 2")
+        # 母版/版式保留：slide_layouts 名与页数不变
+        edit_checks += 1
+        if res.get("master_layout_preserved") is not True:
+            failures.append("edit_deck: master/layout should be preserved")
+        edit_checks += 1
+        if res.get("touched_slides") != [1]:
+            failures.append("edit_deck: only slide 1 should be touched, got %s" % res.get("touched_slides"))
     except ImportError:
         pass  # python-pptx unavailable in test env — skip gracefully
 

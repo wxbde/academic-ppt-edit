@@ -244,7 +244,8 @@ def apply_edits(deck_path: str, edit_sheet: Dict[str, Any], out_path: str,
         return {"status": "failed", "reason": "edit_sheet.edits must be a list"}
 
     prs = Presentation(deck_path)
-    before = extract_structure(deck_path)["slides"]
+    before_struct = extract_structure(deck_path)
+    before = before_struct["slides"]
     applied: List[Dict[str, Any]] = []
     rejected: List[Dict[str, Any]] = []
     uncertainty: List[Dict[str, str]] = []
@@ -343,8 +344,12 @@ def apply_edits(deck_path: str, edit_sheet: Dict[str, Any], out_path: str,
 
     prs.save(out_path)
 
-    after = extract_structure(out_path)["slides"]
+    after_struct = extract_structure(out_path)
+    after = after_struct["slides"]
     diffs = _diff_slides(before, after)
+    touched = sorted({d["slide"] for d in diffs})
+    untouched = [i for i in range(1, len(after) + 1) if i not in touched]
+    layout_preserved = before_struct.get("slide_layouts") == after_struct.get("slide_layouts")
 
     version_log = {
         "schema_version": "academic-ppt/edit-log-1.0",
@@ -357,6 +362,9 @@ def apply_edits(deck_path: str, edit_sheet: Dict[str, Any], out_path: str,
         "applied": applied,
         "rejected": rejected,
         "diff": diffs,
+        "master_layout_preserved": layout_preserved,
+        "touched_slides": touched,
+        "untouched_slides": untouched,
     }
     history = list(history) + [{"version": version_no, "snapshot": snapshot,
                                 "edited_deck": out_path,
@@ -370,6 +378,8 @@ def apply_edits(deck_path: str, edit_sheet: Dict[str, Any], out_path: str,
             "version": version_no, "snapshot": snapshot,
             "applied": applied, "rejected": rejected,
             "diff": diffs, "uncertainty": uncertainty,
+            "master_layout_preserved": layout_preserved,
+            "touched_slides": touched, "untouched_slides": untouched,
             "version_log": full_log}
 
 

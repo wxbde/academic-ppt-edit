@@ -44,9 +44,9 @@ reword_claim/rewrite_notes/compress/expand/change_audience/change_language/retit
 同输入、同约束做「朴素基线（按章节贴段落，无 claim/evidence/notes/qa/取舍）vs 本 Skill」的 8 维对照：
 朴素基线在 claim/evidence/notes/spine/时长闭环/qa/omissions 等维几乎全 0，Skill 全 1（见 baseline_compare.py 输出）。
 `validate_plan.py` 的逐字核对能抓住「quote 不在原文 / 图表编号不存在 / 图注张冠李戴 / 页码越界 / 备注复读页面 /
-跨页重复主张 / claim 数字无原文锚点 / 示意图当数据 / 他人结果当本文结果 / 时长超限」等真实缺陷；`edit_deck.py`
-的编辑白名单能抓住「改数字/图号/引用/单位/表数据」等事实篡改（无 source_quote 逐字命中即拒绝），并验证回退还原与
-版式页数保留（negative_controls_test.py 27/27）。六类异常（页数超限/缺图/不可提取 PDF/模板占位符不足/字体缺失/渲染器缺失）
+跨页重复主张 / claim 数字无原文锚点 / 示意图当数据 / 他人结果当本文结果 / 时长超限 / redraw 图缺数据 / 图 kind 非法」
+等真实缺陷；`edit_deck.py` 的编辑白名单能抓住「改数字/图号/引用/单位/表数据」等事实篡改（无 source_quote 逐字命中即拒绝），
+并验证「改 A 页不动 B 页」「母版/版式保留」「仅目标页 touched」「回退还原」（negative_controls_test.py 32/32）。六类异常（页数超限/缺图/不可提取 PDF/模板占位符不足/字体缺失/渲染器缺失）
 人造触发均有诚实降级（exception_test.py 6/6）。模板真实使用由 template_preservation_test.py 证明（母版页脚/版式保留、起始稿就地编辑、旧图清除）。真实 PDF
 端到端由 real_pdf_test.py 证明（pdftotext 抽取标题/章节/图注/表注/页码拆分/数字原样，7 项）。稳定性测试覆盖
 抽取/脚手架/纯 OOXML 与 python-pptx 两种构建的确定性（5/5）。确定性流水线端到端约 1 秒、自动化 6 项原本需手动的操作、

@@ -1,5 +1,17 @@
 # 变更记录
 
+## 2.1.0 (2026-12-15)
+
+按优化指令逐分踩点补强（编辑红线 + 图表分类）：
+
+- **编辑红线可核验**：`edit_deck.apply_edits` 新增 `master_layout_preserved`（版式名 before/after 全等）、
+  `touched_slides`/`untouched_slides`（逐页 diff 推出），写入 version_log 与 edit_report，直接回应
+  「改一页时顺手改坏母版和后面所有页」的核心痛点。
+- **negative_controls_test.py** 新增「改第 1 页不动第 2 页」「母版/版式保留」「仅目标页 touched」三项反例，30→32 项。
+- **图表分类（reference vs redraw）**：plan 的 `figures[].kind` 区分「引用原图」与「从数据表重绘」；
+  `validate_plan.py` 校验 `kind ∈ {reference,redraw}`、`redraw` 必须带 `data/chart_spec`（位图无数据只能 reference，
+  不得臆造数据画图）、`reference` 无 image_path 预警；plan.template.json 补字段与说明。
+
 ## 2.0.0 (2026-12-15)
 
 从「论文转 PPT」升级为「学术 PPT 生成与编辑」：在既有生成链路（主线抽取 → 页级主张+证据映射 → 校验 →

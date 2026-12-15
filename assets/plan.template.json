@@ -26,7 +26,7 @@
       "claim_type": "measurement",
       "evidence_strength": "strong",
       "points": ["PLACEHOLDER_支撑要点1", "PLACEHOLDER_支撑要点2"],
-      "figures": [{"id": "Fig. 1", "page": 3, "caption": "PLACEHOLDER_图表说明（须逐字来自源材料，validate 会核对）", "image_path": "figures/fig1.png"}],
+      "figures": [{"id": "Fig. 1", "page": 3, "kind": "reference", "caption": "PLACEHOLDER_图表说明（须逐字来自源材料，validate 会核对）", "image_path": "figures/fig1.png", "note": "kind=reference 引用原图（位图无法取数只能 reference）；kind=redraw 从数据表重绘，须带 data 或 chart_spec"}],
       "table": {"header": ["PLACEHOLDER_列名1", "PLACEHOLDER_列名2"],
                 "rows": [["PLACEHOLDER_值1", "PLACEHOLDER_值2"]]},
       "evidence": [

@@ -141,7 +141,12 @@ python /skills/weekly-skill/scripts/harbor_run.py /input/case.json /app/work /ap
 5. 回退：`python scripts/edit_deck.py rollback --version-log work/version_log.json --versions work/versions/ --to N --out <恢复稿>`。
 
 编辑硬门槛：编辑后每页 `claim` 数字/图号/引用仍须与源材料一致（改事实类动作已由白名单拦截）；
-版本记录 `version_log.json` 含每版 applied/rejected/diff，`edit_report.json` 透明列出拒绝项。
+版本记录 `version_log.json` 含每版 applied/rejected/diff + `master_layout_preserved`（版式名 before/after 全等）+
+`touched_slides`/`untouched_slides`（只改目标页、未指定页与母版不动），`edit_report.json` 透明列出拒绝项；
+`edit_deck.py rollback` 可回退到任意历史版本。
+
+图表两条路：`figures[].kind="reference"` 引用原图（位图无法取数只能 reference，不得臆造数据）；`kind="redraw"` 从数据表
+重绘（必须带 `data`/`chart_spec`）。`validate_plan.py` 强制校验这两种分类，防止占位图或凭空曲线。
 
 ## 硬规则（任何一步不许违反）
 
